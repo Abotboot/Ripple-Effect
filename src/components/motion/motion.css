@@ -1,0 +1,140 @@
+/* Shared motion language. Only transform, translate, opacity and clip-path
+   animate, so the compositor does the work and phones stay at full frame rate.
+   Nothing is hidden unless the motion system is running (.motion-ready). */
+:root {
+  --ease-out-expo: cubic-bezier(.16, 1, .3, 1);
+  --ease-in-out-quint: cubic-bezier(.83, 0, .17, 1);
+  --ripple-mint: #1df2b3;
+}
+
+/* -- Scroll reveals ------------------------------------------------------ */
+.motion-ready [data-reveal]:not([data-revealed]) { opacity: 0; }
+.motion-ready [data-reveal][data-revealed] { animation: reveal-rise 1.05s var(--ease-out-expo) var(--reveal-delay, 0ms) backwards; }
+.motion-ready [data-reveal=fade][data-revealed] { animation-name: reveal-fade; }
+.motion-ready [data-reveal=scale][data-revealed] { animation-name: reveal-scale; }
+.motion-ready [data-reveal=mask][data-revealed] { animation: reveal-mask 1.2s var(--ease-out-expo) var(--reveal-delay, 0ms) backwards; }
+@keyframes reveal-rise { from { opacity: 0; translate: 0 32px; } to { opacity: 1; translate: none; } }
+@keyframes reveal-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes reveal-scale { from { opacity: 0; scale: .96; } to { opacity: 1; scale: none; } }
+@keyframes reveal-mask {
+  from { opacity: 0; translate: 0 .35em; clip-path: inset(0 0 100% 0); }
+  to { opacity: 1; translate: none; clip-path: inset(0 0 -20% 0); }
+}
+
+/* -- Word-by-word headlines ---------------------------------------------- */
+.split-word { display: inline-block; overflow: clip; overflow-clip-margin: .06em; vertical-align: top; padding: .06em .08em .14em; margin: -.06em -.08em -.14em; }
+.split-inner { display: inline-block; }
+.motion-ready [data-split]:not([data-revealed]) .split-inner { translate: 0 110%; }
+.motion-ready [data-split][data-revealed] .split-inner { animation: split-rise 1.15s var(--ease-out-expo) calc(var(--i, 0) * 65ms + var(--split-delay, 0ms)) backwards; }
+@keyframes split-rise { from { translate: 0 110%; rotate: 4deg; } to { translate: none; rotate: none; } }
+
+/* Looping decoration pauses off screen ([data-loop] + data-inview). */
+[data-loop]:not([data-inview]), [data-loop]:not([data-inview]) *,
+[data-loop]:not([data-inview])::before, [data-loop]:not([data-inview])::after,
+[data-loop]:not([data-inview]) *::before, [data-loop]:not([data-inview]) *::after { animation-play-state: paused !important; }
+
+/* -- Pointer spotlight on cards ------------------------------------------- */
+/* !important: card styles use the background shorthand, which resets images. */
+[data-spot-on] { background-image: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(29 242 179 / .075), transparent 45%) !important; }
+
+/* -- Magnetic primary actions --------------------------------------------- */
+[data-magnetic] { translate: var(--mag-x, 0px) var(--mag-y, 0px); transition: translate .45s var(--ease-out-expo); }
+
+/* -- Letter roll (RollText) --------------------------------------------- */
+.roll-text { position: relative; display: inline-flex; overflow: hidden; vertical-align: top; }
+.roll-row { display: inline-flex; white-space: pre; }
+.roll-row--copy { position: absolute; left: 0; top: 0; }
+.roll-row > span { display: inline-block; transition: translate .55s var(--ease-out-expo); transition-delay: calc(var(--ci) * 16ms); }
+.roll-row--copy > span { translate: 0 105%; }
+@media (hover: hover) {
+  [data-roll]:hover .roll-row > span { translate: 0 -105%; }
+  [data-roll]:hover .roll-row--copy > span { translate: none; }
+}
+[data-roll]:focus-visible .roll-row > span { translate: 0 -105%; }
+[data-roll]:focus-visible .roll-row--copy > span { translate: none; }
+
+/* -- Section changes ------------------------------------------------------ */
+/* Home waits here while another section shows: skipped entirely by the
+   browser, but its layout and decoded images are kept for an instant return. */
+.section-parked { content-visibility: hidden; }
+/* Safari before 18 has no content-visibility: hide Home outright instead. */
+@supports not (content-visibility: hidden) { .section-parked { display: none; } }
+/* Dashed "current" along small SVG rivers (e.g. the microplastics flow chart). */
+.flow-dash { animation: flow-dash 2s linear infinite; }
+@keyframes flow-dash { to { stroke-dashoffset: -32; } }
+@media (prefers-reduced-motion: reduce) { .flow-dash { animation-duration: 6s; } }
+
+/* A quick, quiet fade-up when switching sections, drifting in from the side
+   the section sits on in the menu (data-stage-dir; see page.tsx). Separate
+   keyframes rather than a variable, so the fade stays on the GPU. */
+.section-stage { animation: section-rise .55s var(--ease-out-expo) both; }
+.section-stage[data-stage-dir="1"] { animation-name: section-rise-right; }
+.section-stage[data-stage-dir="-1"] { animation-name: section-rise-left; }
+@keyframes section-rise { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: none; } }
+@keyframes section-rise-right { from { opacity: 0; translate: 28px 8px; } to { opacity: 1; translate: none; } }
+@keyframes section-rise-left { from { opacity: 0; translate: -28px 8px; } to { opacity: 1; translate: none; } }
+
+/* -- Gliding highlight (useGlide in glide.ts) ----------------------------- */
+/* The row's active option is marked by a pseudo-element that slides to it. */
+[data-glide] { position: relative; isolation: isolate; }
+[data-glide]::before {
+  content: ''; position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none;
+  width: var(--glide-w, 0px); height: var(--glide-h, 0px);
+  translate: var(--glide-x, 0px) var(--glide-y, 0px);
+  opacity: var(--glide-o, 0);
+  background: var(--glide-bg, var(--primary));
+  box-shadow: var(--glide-shadow, none);
+}
+[data-glide][data-glide-ready]::before { transition: translate .5s var(--ease-out-expo), width .5s var(--ease-out-expo), height .5s var(--ease-out-expo), opacity .2s ease; }
+[data-slot=tabs-list][data-glide] { --glide-bg: var(--background); --glide-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+.dark [data-slot=tabs-list][data-glide] { --glide-bg: color-mix(in srgb, var(--input) 30%, transparent); --glide-shadow: inset 0 0 0 1px var(--input); }
+
+/* -- Rolling numbers (RollingNumber) -------------------------------------- */
+/* Each digit column is clipped (and softened at the edges) by its mask; the
+   hidden digit gives it the right width, height and baseline. */
+.odo-digit { position: relative; display: inline-block; -webkit-mask: linear-gradient(transparent, #000 16%, #000 84%, transparent) no-repeat; mask: linear-gradient(transparent, #000 16%, #000 84%, transparent) no-repeat; }
+.odo-hold { visibility: hidden; }
+.odo-strip { position: absolute; left: 0; top: 0; width: 100%; }
+.odo-strip > span { display: block; text-align: center; }
+
+/* -- Hand-drawn marks (Annotate) ----------------------------------------- */
+.annotate { position: relative; }
+.annotate > .rough-annotation { z-index: 1; }
+
+/* -- Words that light up on scroll (ScrollWords) -------------------------- */
+@supports (animation-timeline: view()) {
+  .scroll-words { view-timeline: --scroll-words block; }
+  .scroll-words .sw { opacity: .2; animation: sw-light linear both; animation-timeline: --scroll-words; animation-range: cover calc(8% + var(--sw) * 36%) cover calc(16% + var(--sw) * 36%); }
+}
+@keyframes sw-light { to { opacity: 1; } }
+
+/* -- Loading text shimmer ------------------------------------------------- */
+/* A band of light sweeps across text while something loads. After TextShimmer
+   in motion-primitives (github.com/ibelick/motion-primitives, MIT), done in CSS:
+   only the fill is transparent, so currentColor still names the text colour. */
+.text-shimmer {
+  --shimmer-spread: 2.2em;
+  background-image:
+    linear-gradient(90deg, #0000 calc(50% - var(--shimmer-spread)), #f4fffa, #0000 calc(50% + var(--shimmer-spread))),
+    linear-gradient(color-mix(in srgb, currentColor 62%, transparent), color-mix(in srgb, currentColor 62%, transparent));
+  background-size: 250% 100%, auto;
+  background-repeat: no-repeat, padding-box;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: text-shimmer 2.2s linear infinite;
+}
+@keyframes text-shimmer { from { background-position: 100% center; } to { background-position: 0% center; } }
+
+@media print {
+  .motion-ready [data-reveal], .motion-ready [data-split] .split-inner { opacity: 1 !important; translate: none !important; clip-path: none !important; animation: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-stage { animation: none; }
+  .text-shimmer { animation: none; background: none; -webkit-text-fill-color: currentColor; }
+  [data-glide][data-glide-ready]::before { transition: opacity .2s ease; }
+  .scroll-words .sw { opacity: 1; animation: none; }
+  [data-magnetic] { translate: none; transition: none; }
+  .roll-row--copy { display: none; }
+  .roll-row > span, [data-roll]:hover .roll-row > span, [data-roll]:focus-visible .roll-row > span { translate: none; transition: none; }
+}
