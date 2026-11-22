@@ -2,20 +2,13 @@ import { PrismaClient } from '@prisma/client'
 
 const prisma = new PrismaClient()
 
-/**
- * Explicit maintenance cleanup tool.
- * Requires explicit manifest or confirmation flags.
- * Usage:
- *   Dry run: bun scripts/maintenance/clean-data.ts --dry-run
- *   Apply:   bun scripts/maintenance/clean-data.ts --apply
- */
 async function main() {
   const isApply = process.argv.includes('--apply')
   const isDryRun = process.argv.includes('--dry-run') || !isApply
 
   console.log(`[clean-data] Mode: ${isApply ? 'APPLY' : 'DRY RUN'}`)
 
-  // Identify legacy demo records
+  // Match only known demo records.
   const [donations, reports, chapters] = await Promise.all([
     prisma.donation.findMany({
       where: {
@@ -53,7 +46,6 @@ async function main() {
     return
   }
 
-  // Execute deletion only on explicit --apply
   const [deletedDonations, deletedReports, deletedChapters] = await Promise.all([
     prisma.donation.deleteMany({ where: { id: { in: donations.map(d => d.id) } } }),
     prisma.report.deleteMany({ where: { id: { in: reports.map(r => r.id) } } }),

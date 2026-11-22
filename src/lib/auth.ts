@@ -1,19 +1,23 @@
 import { cookies } from 'next/headers'
 import { db } from './db'
-import { scryptSync, randomBytes, timingSafeEqual, createHash } from 'crypto'
-
-// Secure password hashing using Node's built-in crypto.scryptSync.
-// scrypt is a memory-hard key derivation function designed to be slow
-// and expensive to brute-force. We store hashes as "salt:hash" in the DB.
-//
-// Format: "scrypt:<salt_hex>:<hash_hex>"
-// Anything else is rejected. The retired "h<hex>" format was a 32-bit string
-// hash with trivial collisions ("Aa" and "BB" matched), so accounts still
-// holding one must be reset out of band: scripts/maintenance/create-admin.ts.
+import { scrypt, scryptSync, randomBytes, timingSafeEqual, createHash } from 'crypto'
+import { promisify } from 'node:util'
 
 const SCRYPT_KEYLEN = 64
 const SCRYPT_SALTLEN = 16
-const SCRYPT_PARAMS = { N: 16384, r: 8, p: 1 } // standard production params
+const SCRYPT_PARAMS = { N: 16384, r: 8, p: 1 }
+// Reset legacy hashes with scripts/maintenance/create-admin.ts.
+const SCRYPT_FORMAT = new RegExp(`^scrypt:[0-9a-fA-F]{${SCRYPT_SALTLEN * 2}}:[0-9a-fA-F]{${SCRYPT_KEYLEN * 2}}$`)
+const TIMING_DECOY = `scrypt:${'00'.repeat(SCRYPT_SALTLEN)}:${'00'.repeat(SCRYPT_KEYLEN)}`
+const deriveKey = promisify((password: string, salt: Buffer, done: (error: Error | null, key: Buffer) => void) => {
+  scrypt(password, salt, SCRYPT_KEYLEN, SCRYPT_PARAMS, done)
+})
+
+export const MAX_LOGIN_PASSWORD_LENGTH = 1024
+
+export function normalizeLoginEmail(email: string): string {
+  return email.trim().toLowerCase()
+}
 
 export function hashPassword(s: string): string {
   const salt = randomBytes(SCRYPT_SALTLEN)
@@ -21,25 +25,23 @@ export function hashPassword(s: string): string {
   return `scrypt:${salt.toString('hex')}:${hash.toString('hex')}`
 }
 
-export function verifyPassword(s: string, stored: string): boolean {
-  if (!stored.startsWith('scrypt:')) return false
+export function isPasswordHash(stored: string | null | undefined): stored is string {
+  return typeof stored === 'string' && SCRYPT_FORMAT.test(stored)
+}
 
-  const parts = stored.split(':')
-  if (parts.length !== 3) return false
-  const salt = Buffer.from(parts[1], 'hex')
-  const expectedHash = Buffer.from(parts[2], 'hex')
-  if (salt.length === 0 || expectedHash.length !== SCRYPT_KEYLEN) return false
-  const hash = scryptSync(s, salt, SCRYPT_KEYLEN, SCRYPT_PARAMS)
+export async function verifyPassword(s: string, stored: string | null | undefined): Promise<boolean> {
+  // Match verification timing for accounts without a usable hash.
+  const usable = isPasswordHash(stored)
+  const [, salt, expectedHash] = (usable ? stored : TIMING_DECOY).split(':')
+  const hash = await deriveKey(s, Buffer.from(salt, 'hex'))
 
-  // Use timingSafeEqual to prevent timing attacks
-  return timingSafeEqual(hash, expectedHash)
+  return timingSafeEqual(hash, Buffer.from(expectedHash, 'hex')) && usable
 }
 
 const SESSION_COOKIE = 'ag_session'
 const SESSION_TTL_HOURS = 12
 
-// Sessions are stored in the database as SHA-256 digests of the cookie value,
-// so a leaked database copy cannot be replayed as live admin sessions.
+// Store digests so database values cannot be replayed as cookies.
 function sessionDigest(token: string): string {
   return 'sha256:' + createHash('sha256').update(token).digest('hex')
 }
@@ -66,7 +68,7 @@ export async function getSession(token?: string) {
 
 export async function destroySession(token?: string) {
   if (!token || token.length > 128) return
-  await db.session.delete({ where: { token: sessionDigest(token) } }).catch(() => {})
+  await db.session.deleteMany({ where: { token: sessionDigest(token) } })
 }
 
 export async function requireAdmin(): Promise<{ id: string; email: string; name: string; role: string } | null> {

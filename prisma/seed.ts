@@ -1,5 +1,3 @@
-// Database seed script for A Ripples Effect
-// Run with: bun run db:seed
 import { db } from '../src/lib/db'
 import { hashPassword } from '../src/lib/auth'
 import { randomBytes } from 'node:crypto'
@@ -7,10 +5,7 @@ import { randomBytes } from 'node:crypto'
 async function main() {
   console.log('🌱 Seeding A Ripples Effect database...')
 
-  // -- Admin user --
-  // Credentials come from env (ADMIN_EMAIL / ADMIN_PASSWORD) so no secrets
-  // live in source control. If ADMIN_PASSWORD is not set, a strong random
-  // password is generated and printed once below.
+  // Keep seeded admin passwords out of source control.
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@arippleseffect.org'
   const adminPassword =
     process.env.ADMIN_PASSWORD || `Ripples-${randomBytes(12).toString('base64url')}-!Secure`
@@ -25,7 +20,6 @@ async function main() {
     },
   })
 
-  // -- Contaminants --
   const contaminants = [
     {
       slug: 'microplastics',
@@ -240,7 +234,7 @@ async function main() {
   }
   console.log(`✓ Seeded ${contaminants.length} contaminants`)
 
-  // -- Utilities (real-ish US systems) --
+  // Demo utilities are loosely based on real US systems.
   const utilities = [
     {
       pwsid: 'IL0316040',
@@ -420,7 +414,7 @@ async function main() {
     },
   ]
 
-  // Fix any stray typos in zip codes
+  // Repair stray text in legacy ZIP codes.
   for (const u of utilities) {
     u.zipCodes = u.zipCodes.replace(/3idence/g, '331')
     u.zipCodes = u.zipCodes.replace(/98idence/g, '981')
@@ -437,11 +431,10 @@ async function main() {
   }
   console.log(`✓ Seeded ${utilities.length} utilities`)
 
-  // -- Sample measurements --
   const contaminantsDb = await db.contaminant.findMany()
   const cBySlug = Object.fromEntries(contaminantsDb.map((c) => [c.slug, c]))
 
-  // Helper: deterministic pseudo-random in range (so seed is reproducible)
+  // Use seeded randomness for repeatable sample values.
   function rng(seed: number) {
     let s = seed
     return () => {
@@ -451,7 +444,6 @@ async function main() {
   }
   const rand = rng(42)
 
-  // For each utility x contaminant, generate 3-5 historical samples over ~3 years
   const samples: Array<{
     utilityId: string
     contaminantId: string
@@ -469,8 +461,7 @@ async function main() {
 
   const locationOptions = ['Treatment Plant Outflow', 'Distribution Tap', 'Reservoir', 'Source Water Intake']
 
-  // Build level profiles per utility x contaminant - some elevated, some clean
-  // Realistic-ish levels based on EWG data ranges
+  // Demo ranges approximate EWG data.
   function levelFor(pwsid: string, slug: string): number {
     const baseRanges: Record<string, [number, number]> = {
       microplastics: [0.5, 12],
@@ -487,7 +478,6 @@ async function main() {
       chlorine: [0.5, 2.5],
     }
     const r = baseRanges[slug] ?? [0.1, 1]
-    // City-specific modifiers (Chicago surface water, Phoenix groundwater etc.)
     const mod =
       {
         IL0316040: 1.0, // Chicago - Lake Michigan - relatively clean
@@ -507,7 +497,6 @@ async function main() {
 
   for (const u of utilities) {
     for (const c of contaminantsDb) {
-      // 3-4 historical readings
       const count = 3 + Math.floor(rand() * 2)
       for (let i = 0; i < count; i++) {
         const date = new Date()
@@ -532,7 +521,7 @@ async function main() {
     }
   }
 
-  // Also create some "Untreated" / raw intake samples for microplastics comparison
+  // Include raw intake as a microplastics benchmark.
   for (const u of utilities) {
     const mp = cBySlug['microplastics']
     const date = new Date()
@@ -553,15 +542,15 @@ async function main() {
     })
   }
 
-  // Clear then bulk insert samples for idempotency
+  // Replace samples to avoid duplicates on reseed.
   await db.sample.deleteMany({})
-  // Insert in batches to avoid SQLite variable limits
+  // Batch inserts to stay below database parameter limits.
   for (let i = 0; i < samples.length; i += 100) {
     await db.sample.createMany({ data: samples.slice(i, i + 100) })
   }
   console.log(`✓ Seeded ${samples.length} sample measurements`)
 
-  // -- Illustrative field readings placed on the water they came from --
+  // Place illustrative readings on their source water.
   const fieldSites: Array<{ pwsid: string; waterBody: string; location: string; latitude: number; longitude: number; slug: string; level: number; monthsAgo: number }> = [
     { pwsid: 'IL0316040', waterBody: 'Lake Michigan', location: 'Offshore of Montrose Harbor, surface grab', latitude: 41.9655, longitude: -87.615, slug: 'microplastics', level: 6.4, monthsAgo: 1 },
     { pwsid: 'IL0316040', waterBody: 'Lake Michigan', location: 'Outside Monroe Harbor breakwater', latitude: 41.88, longitude: -87.59, slug: 'microplastics', level: 4.1, monthsAgo: 3 },
@@ -601,7 +590,6 @@ async function main() {
   }
   console.log(`✓ Seeded ${fieldSites.length} illustrative field readings with collection points`)
 
-  // -- Community reports --
   await db.report.deleteMany({})
   const reports = [
     {
@@ -685,9 +673,10 @@ async function main() {
   console.log('\n✅ Seed complete.')
   console.log(`   Admin login: ${adminEmail}`)
   if (!process.env.ADMIN_PASSWORD) {
-    console.log(`   Generated admin password: ${adminPassword}`)
+    console.log('   Generated an admin password. Set the account password with scripts/maintenance/create-admin.ts.')
+  } else {
+    console.log('   ⚠️  Change this password immediately after first login.')
   }
-  console.log('   ⚠️  Change this password immediately after first login.')
 }
 
 main()

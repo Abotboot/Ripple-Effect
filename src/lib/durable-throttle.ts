@@ -1,14 +1,11 @@
 import { createHash } from 'crypto'
 import type { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { checkRateLimit } from '@/lib/rate-limit'
-
-// Fixed-window limits stored in PostgreSQL, so every server instance shares
-// one count. Before the RequestThrottle migration is applied, limits fall back
-// to the per-process counter rather than rejecting every submission.
+import { checkRateLimit, releaseRateLimit } from '@/lib/rate-limit'
 
 export type ThrottleRule = { windowMs: number; max: number }
 export type ThrottleResult = { allowed: boolean; retryAfterSec: number }
+type ThrottleReservation = ThrottleResult & { window: Date | number | null }
 
 const PEPPER = process.env.THROTTLE_KEY_SECRET ?? 'ripple-throttle-v1'
 let warnedFallback = false
@@ -17,14 +14,18 @@ function digest(scope: string, identifier: string): string {
   return createHash('sha256').update(`${PEPPER}\u0000${scope}\u0000${identifier}`).digest('hex')
 }
 
+function retryAfterSeconds(resetAt: number): number {
+  return Math.max(1, Math.ceil((resetAt - Date.now()) / 1000))
+}
+
 function isMissingThrottleTable(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false
   const candidate = error as { code?: unknown; meta?: { code?: unknown } }
-  // P2010 wraps the raw Postgres error; 42P01 is "undefined_table".
+  // P2010 wraps PostgreSQL's undefined-table error.
   return candidate.code === 'P2021' || (candidate.code === 'P2010' && candidate.meta?.code === '42P01')
 }
 
-export async function consumeThrottle(scope: string, identifier: string, rule: ThrottleRule): Promise<ThrottleResult> {
+export async function consumeThrottle(scope: string, identifier: string, rule: ThrottleRule): Promise<ThrottleReservation> {
   const key = digest(scope, identifier)
   const windowSeconds = Math.ceil(rule.windowMs / 1000)
   try {
@@ -39,47 +40,49 @@ export async function consumeThrottle(scope: string, identifier: string, rule: T
       RETURNING "count", "windowStart"`
     const row = rows[0]
     if (Math.random() < 0.02) {
-      // Opportunistic cleanup keeps the counter table bounded.
+      // Sample cleanup to limit the table's growth.
       void db.$executeRaw`DELETE FROM "RequestThrottle" WHERE "windowStart" < NOW() - INTERVAL '2 days'`.catch(() => {})
     }
-    const count = Number(row?.count ?? 1)
-    const resetAt = (row?.windowStart ? new Date(row.windowStart).getTime() : Date.now()) + rule.windowMs
-    return { allowed: count <= rule.max, retryAfterSec: Math.max(1, Math.ceil((resetAt - Date.now()) / 1000)) }
+    const resetAt = row.windowStart.getTime() + rule.windowMs
+    return { allowed: row.count <= rule.max, retryAfterSec: retryAfterSeconds(resetAt), window: row.windowStart }
   } catch (error) {
     if (!isMissingThrottleTable(error)) throw error
     if (!warnedFallback) {
       warnedFallback = true
       console.warn('[throttle] RequestThrottle table missing; using per-process limits until migrations are applied.')
     }
-    return { allowed: checkRateLimit(key, rule), retryAfterSec: windowSeconds }
+    const { allowed, resetAt } = checkRateLimit(key, rule)
+    return { allowed, retryAfterSec: retryAfterSeconds(resetAt), window: allowed ? resetAt : null }
   }
 }
 
-/** Reads a counter without advancing it (for "count failures only" limits). */
-export async function throttleBlocked(scope: string, identifier: string, rule: ThrottleRule): Promise<ThrottleResult> {
+export async function releaseThrottle(
+  scope: string,
+  identifier: string,
+  { window }: ThrottleReservation,
+  action: 'clear' | 'decrement'
+): Promise<void> {
+  if (window === null) return
   const key = digest(scope, identifier)
+  if (typeof window === 'number') {
+    releaseRateLimit(key, window, action)
+    return
+  }
+
+  // A late release must leave the next window untouched.
   try {
-    const rows = await db.$queryRaw<Array<{ count: number; windowStart: Date }>>`
-      SELECT "count", "windowStart" FROM "RequestThrottle"
-      WHERE "key" = ${key} AND "windowStart" > NOW() - make_interval(secs => ${Math.ceil(rule.windowMs / 1000)}::int)`
-    const row = rows[0]
-    if (!row || Number(row.count) < rule.max) return { allowed: true, retryAfterSec: 0 }
-    const resetAt = new Date(row.windowStart).getTime() + rule.windowMs
-    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((resetAt - Date.now()) / 1000)) }
+    if (action === 'clear') {
+      await db.$executeRaw`DELETE FROM "RequestThrottle" WHERE "key" = ${key} AND "windowStart" = ${window}`
+    } else {
+      await db.$executeRaw`UPDATE "RequestThrottle" SET "count" = "count" - 1
+        WHERE "key" = ${key} AND "windowStart" = ${window} AND "count" > 0`
+    }
   } catch (error) {
     if (!isMissingThrottleTable(error)) throw error
-    return { allowed: true, retryAfterSec: 0 }
   }
 }
 
-export async function clearThrottle(scope: string, identifier: string): Promise<void> {
-  const key = digest(scope, identifier)
-  await db.$executeRaw`DELETE FROM "RequestThrottle" WHERE "key" = ${key}`.catch(error => {
-    if (!isMissingThrottleTable(error)) throw error
-  })
-}
-
-/** Every rule must pass. All counters advance, so a rejected burst still counts. */
+// Count rejected requests toward every rule to limit bursts.
 export async function consumeThrottles(checks: Array<[scope: string, identifier: string, rule: ThrottleRule]>): Promise<ThrottleResult> {
   let result: ThrottleResult = { allowed: true, retryAfterSec: 0 }
   for (const [scope, identifier, rule] of checks) {

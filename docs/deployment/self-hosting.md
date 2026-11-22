@@ -4,7 +4,7 @@ Target domain: `arippleeffectinitiative.org`. The current code is a Next.js appl
 
 ## Server deployment
 
-Use a host supporting a persistent Node.js process, HTTPS, environment variables, outbound PostgreSQL connectivity, and the project's full media directory. Build from the repository root:
+Use a host supporting a persistent Node.js process, HTTPS, environment variables and outbound PostgreSQL connectivity. Build from the repository root:
 
 ```sh
 npm ci --include=dev
@@ -12,17 +12,19 @@ npm run build
 npm start
 ```
 
-`npm ci` runs the existing Prisma client-generation postinstall hook; it does not run database migrations or seed data. The installed Next.js version requires Node.js 20.9 or later. Use a host-supported maintained Node release. Set `PORT` to the host's assigned port and `NODE_ENV=production`. Put the application behind the host's HTTPS reverse proxy; forward all routes, including `/api/*`, `/_next/*`, `/media/*`, and `/motion-study`.
+`npm ci` runs the Prisma client-generation postinstall hook; it does not run database migrations or seed data. The installed Next.js version requires Node.js 20.9 or later. Set `PORT` to the host's assigned port and `NODE_ENV=production`. Put the application behind the host's HTTPS reverse proxy; forward all routes, including `/api/*`, `/_next/*` and `/images/*`.
 
 Runtime environment:
 
 - `DATABASE_URL` and `DIRECT_URL`: current PostgreSQL connection settings, transferred through the selected host's secret settings. Never include these values in Git, browser bundles, or a public archive.
-- `ROBOT_API_KEY`: preserve if robot submissions are enabled.
-- `TYPESAFE_API_KEY`: the Jev (TypeSafe AI) key that reviews submitted readings; without it every submission waits for an admin. Optional `TYPESAFE_DEFAULT_MODEL` (default `jev-latest`).
-- `DISCORD_WEBHOOK_REPORTS` and `DISCORD_WEBHOOK_ALERTS`: preserve if those integrations are enabled.
-- Keep `SEED_DEMO_DATA` unset or false. Do not run `db:push`, `db:reset`, `db:seed`, or migrations as part of this hosting move.
+- `TRUSTED_ORIGINS` is optional. Set a comma-separated list of full origins, such as `https://arippleeffectinitiative.org,https://www.arippleeffectinitiative.org`.
+  Each write request must match an entry exactly. When unset, use `X-Forwarded-Host` if present and `Host` otherwise, including the port on localhost.
+- A non-empty `ADMIN_PASSWORD` takes precedence over the password argument to `scripts/maintenance/create-admin.ts`. Use at least 12 characters.
+  Set it privately when running the script. The application does not need it at runtime.
 
-Admin accounts and sessions live in PostgreSQL. Moving the web server does not require changing that schema. Confirm the existing database remains usable independently of Netlify billing before cutover. If its hosting must also move, obtain a backup and agree on a separate database migration first. Existing browser cookies will not transfer to a different domain; users sign in again on the new domain.
+Database: the blog needs one additive table. Run `prisma/migrations/20261025_blog_posts/migration.sql` once (for example in Neon's SQL editor); it is safe to run again. Until it has run, the site works and simply shows no announcements, and the crew desk says the table is missing. Do not run `db:push`, `db:reset` or `db:seed` against production.
+
+Admin accounts and sessions live in PostgreSQL, shared with the full site: anyone who could sign in to the old admin page signs in to the crew desk (`/admin`) with the same email and password. New accounts: `scripts/maintenance/create-admin.ts`.
 
 ## Cutover prerequisites
 
@@ -34,7 +36,7 @@ Render Free sleeps after idle periods and shares workspace limits. At preparatio
 
 1. Select and authorize the replacement hosting account. No replacement hosting plan or subscription has been purchased.
 2. Deploy this same application to the host's preview URL and securely configure its runtime environment.
-3. Verify live search, utility details, session login, admin authorization, media range requests, intro/replay, and HTTPS. Local browser checks with stubbed APIs do not verify production database connectivity.
+3. Verify the home page, the blog, crew sign-in at `/admin`, publishing and removing an announcement, and HTTPS. Local browser checks do not verify production database connectivity.
 4. Save the existing DNS records, then change only the app's web records to the host's supplied destination. Preserve mail and unrelated records. Set up the root domain and `www` with a single canonical redirect after certificate issuance.
 5. Verify public access independently of the WordPress administrator's session. The current Porkbun draft is unpublished and is not a working deployment of Ripple.
 

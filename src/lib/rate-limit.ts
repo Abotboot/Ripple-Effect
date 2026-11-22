@@ -8,21 +8,27 @@ const tracker = new Map<string, { count: number; resetAt: number }>()
 export function checkRateLimit(
   key: string,
   options: RateLimitOptions = { windowMs: 10 * 60 * 1000, max: 5 }
-): boolean {
+): { allowed: boolean; resetAt: number } {
   const now = Date.now()
   const record = tracker.get(key)
 
   if (!record || now > record.resetAt) {
-    tracker.set(key, { count: 1, resetAt: now + options.windowMs })
-    return true
+    const resetAt = now + options.windowMs
+    tracker.set(key, { count: 1, resetAt })
+    return { allowed: true, resetAt }
   }
 
-  if (record.count >= options.max) {
-    return false
-  }
+  if (record.count >= options.max) return { allowed: false, resetAt: record.resetAt }
 
   record.count += 1
-  return true
+  return { allowed: true, resetAt: record.resetAt }
+}
+
+export function releaseRateLimit(key: string, resetAt: number, action: 'clear' | 'decrement'): void {
+  const record = tracker.get(key)
+  if (!record || record.resetAt !== resetAt) return
+  if (action === 'clear') tracker.delete(key)
+  else record.count = Math.max(0, record.count - 1)
 }
 
 if (typeof setInterval !== 'undefined') {

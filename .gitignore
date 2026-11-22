@@ -12,6 +12,7 @@ node_modules
 
 # testing
 /coverage
+/.qa/
 
 # next.js
 /.next/
@@ -48,6 +49,3 @@ test
 
 server.log
 .env
-
-# Local QA output
-/docs/qa/

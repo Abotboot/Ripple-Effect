@@ -1,82 +1,49 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono, Cormorant_Garamond } from "next/font/google";
-import "./globals.css";
-import { Toaster } from "@/components/ui/sonner";
-import { ThemeProvider } from "@/components/site/theme-provider";
-import { MOTION_CHOICE_SCRIPT } from "@/lib/motion-choice";
+import type { Metadata, Viewport } from 'next'
+import { Geist, Geist_Mono } from 'next/font/google'
+import './site.css'
+import { MOTION_CHOICE_SCRIPT } from '@/lib/motion-choice'
+import { currentAnnouncement } from '@/lib/posts'
+import { ORG, TAGLINE } from '@/lib/site'
+import { SiteNav } from '@/components/site-nav'
+import { SiteFooter } from '@/components/site-footer'
+import { AnnouncementCard } from '@/components/announcement-card'
+import { MotionNotice } from '@/components/motion-notice'
 
-const tankDisplay = Cormorant_Garamond({
-  variable: "--font-tank-display", subsets: ["latin"], weight: ["400"], style: ["normal", "italic"],
-});
+const sans = Geist({ variable: '--font-sans', subsets: ['latin'] })
+const mono = Geist_Mono({ variable: '--font-mono', subsets: ['latin'] })
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const DESCRIPTION = 'Students and volunteers testing local freshwater for microplastics, sharing every result in the open, and teaching our community about the water around us.'
 
 export const metadata: Metadata = {
-  title: "A Ripple Effect Initiative | Freshwater & Microplastics Database",
-  description:
-    "A community-built freshwater and microplastics database. See what's in the rivers, lakes, and streams near you, and contribute readings for your community. Almost no public water database tracks microplastics, but we do.",
-  keywords: [
-    "freshwater",
-    "untreated water",
-    "rivers and lakes",
-    "microplastics",
-    "water quality",
-    "water contamination",
-    "EWG",
-    "PFAS",
-    "lead in water",
-    "community water database",
-    "A Ripple Effect Initiative",
-  ],
-  authors: [{ name: "A Ripple Effect Initiative Crew" }],
-  openGraph: {
-    title: "A Ripple Effect Initiative | Freshwater & Microplastics Database",
-    description:
-      "A community-built freshwater and microplastics database. What's in your water?",
-    siteName: "A Ripple Effect Initiative",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "A Ripple Effect Initiative | Freshwater & Microplastics Database",
-    description:
-      "A community-built freshwater and microplastics database. What's in your water?",
-  },
-};
+  title: { default: `${ORG} | ${TAGLINE}`, template: `%s | ${ORG}` },
+  description: DESCRIPTION,
+  openGraph: { title: ORG, description: DESCRIPTION, siteName: ORG, type: 'website' },
+  twitter: { card: 'summary_large_image', title: ORG, description: DESCRIPTION },
+}
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: '#04090a' }
+
+// Read the current announcement on every request.
+export const dynamic = 'force-dynamic'
+
+// Set the headline entrance state before first paint.
+const INTRO_SEEN_SCRIPT = `try{if(sessionStorage.getItem('ripple:intro'))document.documentElement.dataset.seen='1'}catch(e){}`
+
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const announcement = await currentAnnouncement()
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Applies a visitor's "turn animations on" choice before first paint. */}
-        <script dangerouslySetInnerHTML={{ __html: MOTION_CHOICE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: MOTION_CHOICE_SCRIPT + INTRO_SEEN_SCRIPT }} />
       </head>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} ${tankDisplay.variable} antialiased bg-background text-foreground`}
-      >
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="dark"
-          forcedTheme="dark"
-          enableSystem={false}
-          disableTransitionOnChange
-        >
-          {children}
-          <Toaster />
-        </ThemeProvider>
+      <body className={`${sans.variable} ${mono.variable}`}>
+        <a className="skip-link" href="#main">Skip to content</a>
+        <SiteNav />
+        <main id="main">{children}</main>
+        <SiteFooter />
+        {announcement && <AnnouncementCard post={announcement} />}
+        <MotionNotice />
       </body>
     </html>
-  );
+  )
 }

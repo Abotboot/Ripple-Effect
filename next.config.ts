@@ -2,8 +2,6 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
-// Browser-side network destinations. Anything else is blocked, so an injected
-// script cannot quietly ship data to an arbitrary host.
 const CONNECT_SOURCES = [
   "'self'",
   "https://hcb.hackclub.com", // live donation totals
@@ -13,8 +11,8 @@ const CONNECT_SOURCES = [
 
 const CSP = [
   "default-src 'self'",
-  // Next.js inlines its bootstrap scripts; eval is only needed by the dev overlay.
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  // Spark needs WebAssembly compilation for its sorter.
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
@@ -28,7 +26,6 @@ const CSP = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  /* config options here */
   typescript: {
     ignoreBuildErrors: false,
   },
@@ -52,8 +49,7 @@ const nextConfig: NextConfig = {
             value: "strict-origin-when-cross-origin",
           },
           {
-            // Geolocation is allowed for this origin only: "Use my location"
-            // when placing where a reading was collected.
+            // Collection forms use geolocation to place a reading.
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=()",
           },

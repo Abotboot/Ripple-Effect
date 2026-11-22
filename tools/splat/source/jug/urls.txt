@@ -1,0 +1,4 @@
+textures/plastic_bottle_gallon_nor_gl_2k.jpg https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/plastic_bottle_gallon/plastic_bottle_gallon_nor_gl_2k.jpg
+textures/plastic_bottle_gallon_arm_2k.jpg https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/plastic_bottle_gallon/plastic_bottle_gallon_arm_2k.jpg
+plastic_bottle_gallon.bin https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/plastic_bottle_gallon/plastic_bottle_gallon.bin
+textures/plastic_bottle_gallon_diff_2k.jpg https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/plastic_bottle_gallon/plastic_bottle_gallon_diff_2k.jpg

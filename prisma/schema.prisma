@@ -223,6 +223,24 @@ model Session {
   @@index([expiresAt])
 }
 
+// Announcements on the blog. The newest published post marked `announce` is
+// shown to every visitor, on every page, until they close it.
+model Post {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  summary     String?
+  body        String
+  published   Boolean   @default(true)
+  announce    Boolean   @default(true)
+  authorName  String?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([published, publishedAt])
+}
+
 // Chapter signups — people who take the microplastics identifier and test
 // their own local water streams, then push data into this database.
 model Chapter {
