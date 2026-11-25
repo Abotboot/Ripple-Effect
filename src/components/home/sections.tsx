@@ -1,24 +1,19 @@
 import Link from 'next/link'
 import { formatDate } from '@/lib/dates'
 import type { PostCard } from '@/lib/posts'
-import { CREW, DONATE, EMAIL, GITHUB, INSTAGRAM, INSTAGRAM_HANDLE, MEETING, SOCIALS } from '@/lib/site'
+import { CREW, EMAIL, GITHUB, INSTAGRAM, MEETING_DAY } from '@/lib/site'
 
 const JOIN_MEETING = `mailto:${EMAIL}?subject=Joining%20the%20crew`
 
 const PROGRAMS = [
   {
-    name: 'Build',
-    description: 'Our first project is a low-cost microplastics identifier. Anyone can put one together and use it to test the water near them.',
-    action: { label: 'See our code on GitHub', href: GITHUB, external: true },
+    name: 'Build affordable tools',
+    description: 'We’re working on a low-cost tool to help volunteers examine water samples.',
+    action: { label: 'See our work on GitHub', href: GITHUB, external: true },
   },
   {
-    name: 'Test',
-    description: 'Volunteers take samples from local rivers, lakes and creeks. Each reading records where and when it was collected, how it was tested, and its units.',
-    action: { label: 'Join a Monday meeting', href: JOIN_MEETING },
-  },
-  {
-    name: 'Share',
-    description: 'Every reading goes into one open database, next to the data agencies already collect. Volunteer readings are labeled as community data, and each one shows whether it has been checked.',
+    name: 'Document samples',
+    description: 'We record where each sample came from and how it was tested. We label volunteer readings separately and show whether they’ve been reviewed.',
   },
 ]
 
@@ -27,7 +22,6 @@ export function WhatWeDo() {
     <section id="what-we-do" className="paper" aria-labelledby="what-title">
       <div className="wrap paper-head">
         <h2 id="what-title" className="display title-lg">What we do</h2>
-        <p className="lede">We build low-cost tools, test the water where we live, and publish what we find.</p>
       </div>
       <ul className="wrap programs">
         {PROGRAMS.map(({ name, description, action }) => (
@@ -47,9 +41,8 @@ export function WhatWeDo() {
 }
 
 const LEARN_TOPICS = [
-  { title: 'How water moves', description: 'Where local water comes from and where it goes.' },
-  { title: 'What gets into it', description: 'Microplastics and the other things that change local water.' },
-  { title: 'What a reading means', description: 'How we test, and how to read a result.' },
+  { title: 'From street to stream', description: 'See how rain can carry litter from sidewalks into creeks.' },
+  { title: 'Less plastic waste', description: 'Find small ways to cut down on the plastic you throw away.' },
 ]
 
 export function Learn() {
@@ -57,16 +50,10 @@ export function Learn() {
     <section id="learn" className="learn" aria-labelledby="learn-title">
       <div className="wrap learn-grid">
         <div className="learn-head">
-          <h2 id="learn-title" className="display title-lg">Learn about your local water</h2>
-          <p className="lede">We teach as well as test. We share plain explanations of how water works and what is changing the rivers, lakes and creeks near you.</p>
+          <h2 id="learn-title" className="display title-lg">Public education and events</h2>
+          <p className="lede">We run public education activities about local water. Follow us on Instagram for event dates and details.</p>
           <ul className="learn-links">
-            {SOCIALS.map(({ label, handle, href }, index) => (
-              <li key={href}>
-                <a className={index === 0 ? 'pill pill--mint' : 'pill pill--ghost'} href={href} target="_blank" rel="noopener noreferrer">
-                  {index === 0 ? `Follow ${handle} on Instagram` : `${label} ${handle}`}
-                </a>
-              </li>
-            ))}
+            <li><a className="pill pill--mint" href={INSTAGRAM} target="_blank" rel="noopener noreferrer">Follow AREI on Instagram</a></li>
           </ul>
         </div>
         <ul className="learn-list">
@@ -88,7 +75,7 @@ export function Crew() {
       <div className="wrap">
         <div className="crew-head">
           <h2 id="crew-title" className="display title-lg">Our team</h2>
-          <p className="lede">Everyone here is a volunteer. We work in small groups, led by our founder and president, Siddhant Khatiwada.</p>
+          <p className="lede">Everyone on the team is a volunteer.</p>
         </div>
         <div className="crew-grid">
           {CREW.map(group => (
@@ -101,10 +88,6 @@ export function Crew() {
               </ul>
             </div>
           ))}
-        </div>
-        <div className="crew-meet">
-          <p><strong>We meet {MEETING}.</strong> Anyone is welcome to sit in. Email us and we’ll send the link.</p>
-          <a className="pill pill--ghost" href={`mailto:${EMAIL}?subject=Sitting%20in%20on%20a%20Monday%20meeting`}>Email us</a>
         </div>
       </div>
     </section>
@@ -142,26 +125,10 @@ export function GetInvolved() {
     <section id="join" className="join" aria-labelledby="join-title">
       <div className="wrap">
         <h2 id="join-title" className="display title-xl">Get involved</h2>
-        <ul className="join-grid">
-          <li>
-            <a className="join-tile join-tile--primary" href={INSTAGRAM} target="_blank" rel="noopener noreferrer">
-              <strong>Follow us on Instagram</strong>
-              <span>{INSTAGRAM_HANDLE}. Learn about local water and follow our work.</span>
-            </a>
-          </li>
-          <li>
-            <a className="join-tile" href={JOIN_MEETING}>
-              <strong>Come to a meeting</strong>
-              <span>{MEETING}. Email us and we will send the link.</span>
-            </a>
-          </li>
-          <li>
-            <a className="join-tile" href={DONATE} target="_blank" rel="noopener noreferrer">
-              <strong>Donate</strong>
-              <span>Donations go through HCB, our fiscal sponsor, and pay for the next build.</span>
-            </a>
-          </li>
-        </ul>
+        <div className="crew-meet">
+          <p><strong>We meet {MEETING_DAY}.</strong> You’re welcome to sit in. Email the team for the time and link.</p>
+          <a className="pill pill--ghost" href={JOIN_MEETING}>Email the team</a>
+        </div>
       </div>
     </section>
   )

@@ -1,9 +1,9 @@
 const STEPS = [
-  { label: "Plastic doesn't go away", text: 'In water, plastic breaks into smaller and smaller pieces.' },
-  { label: 'Microplastics', text: 'Pieces smaller than 5 millimeters are called microplastics. They end up in rivers, lakes and creeks.' },
-  { label: 'The gap', text: "Public water databases don't track microplastics yet." },
-  { label: 'Our identifier', text: 'So we built a low-cost microplastics identifier that anyone can build and run.' },
-  { label: 'Open results', text: 'Volunteers test the water where they live. Every reading goes into one open database.' },
+  { label: 'Plastic breaks apart', text: 'Sunlight and wear can break a discarded bottle into pieces small enough to miss.' },
+  { label: 'How small?', text: 'Microplastics are plastic particles smaller than 5 millimeters, about the width of a pencil eraser.' },
+  { label: 'Where they come from', text: 'Some start out small. Synthetic clothes shed fibers when we wash them.' },
+  { label: 'What we can see', text: 'A microscope can help us spot tiny particles. It takes more testing to tell what they are made of.' },
+  { label: 'Why samples matter', text: 'A sample tells us about one place at one time. It doesn’t describe a whole river.' },
 ]
 
 export function RippleStory() {

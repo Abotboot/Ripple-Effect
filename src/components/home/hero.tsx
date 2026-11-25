@@ -2,7 +2,6 @@
 
 import { useEffect, type ReactNode } from 'react'
 import { SplatStage } from '@/components/splat/splat-stage'
-import { DONATE } from '@/lib/site'
 
 export function Hero({ children }: { children: ReactNode }) {
   useEffect(() => {
@@ -19,15 +18,14 @@ export function Hero({ children }: { children: ReactNode }) {
           <div className="hero-copy">
             <p className="hero-kicker">A Ripple Effect Initiative</p>
             <h1 id="hero-title" className="hero-title">
-              <span className="reveal-line"><span>We test local water</span></span>{' '}
-              <span className="reveal-line"><span>for microplastics.</span></span>
+              <span className="reveal-line"><span>We study microplastics</span></span>{' '}
+              <span className="reveal-line"><span>in local water.</span></span>
             </h1>
           </div>
           <div className="hero-aside">
-            <p>Students and volunteers testing rivers, lakes and creeks, sharing every result in the open, and teaching our community about the water around us.</p>
+            <p>We’re a student-led volunteer group based in Fort Worth, Texas.</p>
             <div className="hero-actions">
               <a className="pill pill--mint" href="#join">Get involved</a>
-              <a className="pill pill--ghost" href={DONATE} target="_blank" rel="noopener noreferrer">Donate</a>
             </div>
             <a className="hero-scroll" href="#about"><span className="hero-scroll-line" aria-hidden="true" />Scroll</a>
           </div>

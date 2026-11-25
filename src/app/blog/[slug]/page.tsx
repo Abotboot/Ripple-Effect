@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Update({ params }: Props) {
   const post = await publishedPost((await params).slug)
   if (!post) notFound()
+  const firstName = post.authorName?.trim().split(/\s+/, 1)[0]
   return (
     <article className="blog post">
       <header className="wrap post-head">
@@ -25,7 +26,7 @@ export default async function Update({ params }: Props) {
         <h1>{post.title}</h1>
         <p className="post-meta">
           <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
-          {post.authorName && <span>By {post.authorName}</span>}
+          {firstName && <span>By {firstName}</span>}
         </p>
       </header>
       <div className="wrap">

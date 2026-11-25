@@ -14,7 +14,6 @@ export function SiteFooter() {
               <img src="/logo-96.webp" alt="" width={52} height={52} />
               <span>{ORG}</span>
             </Link>
-            <p>Students and volunteers testing local freshwater for microplastics, sharing what we find, and teaching our community about the water around us.</p>
           </div>
           <div>
             <h2>Site</h2>
@@ -39,7 +38,6 @@ export function SiteFooter() {
             <h2>Support</h2>
             <ul>
               <li><a href={DONATE} target="_blank" rel="noopener noreferrer">Donate through HCB</a></li>
-              <li><Link href="/#join">Join a Monday meeting</Link></li>
             </ul>
           </div>
         </div>

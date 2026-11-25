@@ -12,7 +12,7 @@ import { MotionNotice } from '@/components/motion-notice'
 const sans = Geist({ variable: '--font-sans', subsets: ['latin'] })
 const mono = Geist_Mono({ variable: '--font-mono', subsets: ['latin'] })
 
-const DESCRIPTION = 'Students and volunteers testing local freshwater for microplastics, sharing every result in the open, and teaching our community about the water around us.'
+const DESCRIPTION = 'A student-led group in Fort Worth working on community water testing and public education about microplastics.'
 
 export const metadata: Metadata = {
   title: { default: `${ORG} | ${TAGLINE}`, template: `%s | ${ORG}` },

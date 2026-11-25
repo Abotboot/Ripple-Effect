@@ -1,7 +1,9 @@
 # A Ripple Effect Initiative
 
-We are students and volunteers. We test local freshwater for microplastics,
-publish every result, and teach our community about local water.
+We are a student-led volunteer group in Fort Worth. We work on affordable water
+testing and run public education activities about microplastics.
+
+See the [website copy checklist](docs/writing.md) before changing public text.
 
 The earlier tap-water database is available on the [legacy branch](https://github.com/Abotboot/Ripple-Effect/tree/legacy).
 

@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { NAV } from '@/lib/site'
+import { DONATE, NAV } from '@/lib/site'
 import { BrandMark } from './brand-mark'
 
 export function SiteNav() {
@@ -58,13 +58,12 @@ export function SiteNav() {
           </Link>
         ))}
       </nav>
-      <Link href="/#join" className="pill pill--light nav-cta">Get involved</Link>
+      <a href={DONATE} className="pill pill--mint nav-cta" target="_blank" rel="noopener noreferrer">Donate</a>
       <button ref={menu} type="button" className="nav-menu" aria-expanded={open} aria-controls="nav-sheet" onClick={() => setOpen(v => !v)}>
         {open ? 'Close' : 'Menu'}
       </button>
       <nav id="nav-sheet" className="nav-sheet" aria-label="Main">
         {NAV.map(item => <Link key={item.href} href={item.href} onClick={() => setOpen(false)}>{item.label}</Link>)}
-        <Link href="/#join" onClick={() => setOpen(false)}>Get involved</Link>
       </nav>
     </header>
   )
