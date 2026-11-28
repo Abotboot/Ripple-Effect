@@ -45,7 +45,7 @@ export function SiteFooter() {
           <span>© {new Date().getFullYear()} {ORG}. Donations are processed by HCB, our fiscal sponsor.</span>
           <span className="footer-actions">
             <MotionSwitch />
-            <Link href="/admin">Crew login</Link>
+            <a href={process.env.NEXT_PUBLIC_CREW_URL || '/admin'}>Crew login</a>
           </span>
         </div>
       </div>

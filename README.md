@@ -5,6 +5,8 @@ testing and run public education activities about microplastics.
 
 See the [website copy checklist](docs/writing.md) before changing public text.
 
+The [static publishing guide](docs/deployment/static.md) covers website updates and blog posts.
+
 The earlier tap-water database is available on the [legacy branch](https://github.com/Abotboot/Ripple-Effect/tree/legacy).
 
 ## Stack
