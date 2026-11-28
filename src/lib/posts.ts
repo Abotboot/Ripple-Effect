@@ -81,6 +81,16 @@ export function publishedPost(slug: string): Promise<(PostCard & { body: string 
   }, null)
 }
 
+export async function publication() {
+  const rows = await db.post.findMany({ where: { published: true }, orderBy: NEWEST_FIRST })
+  return rows.map(row => ({
+    ...toCard(row),
+    authorName: row.authorName?.trim().split(/\s+/, 1)[0] || null,
+    body: row.body,
+    announce: row.announce,
+  }))
+}
+
 export function currentAnnouncement(): Promise<PostCard | null> {
   return quietly(async () => {
     const row = await db.post.findFirst({ where: { published: true, announce: true }, orderBy: NEWEST_FIRST })
