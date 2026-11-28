@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { DONATE, EMAIL, GITHUB, NAV, ORG, SOCIALS } from '@/lib/site'
-import { MotionSwitch } from './motion-notice'
+import { MotionSwitch } from './motion-switch'
 
 const [contactName, contactDomain] = EMAIL.split('@')
 

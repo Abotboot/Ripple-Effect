@@ -1,13 +1,4 @@
-// PostCSS plugin: lets a visitor turn animations back on when their device
-// asks for reduced motion (see src/lib/motion-choice.ts).
-//
-// - Rules inside @media (prefers-reduced-motion: reduce) are scoped so they
-//   only apply while <html> is not marked data-motion="full".
-// - Rules inside @media (... prefers-reduced-motion: no-preference) are also
-//   copied without that condition, scoped to data-motion="full".
-// Nothing changes for anyone who has not made that choice. It runs after
-// Tailwind, so Tailwind's motion-reduce: and motion-safe: utilities are
-// covered too.
+// Scope motion styles to the page's saved preference after Tailwind runs.
 
 const REDUCE = /prefers-reduced-motion:\s*reduce/
 const SAFE = /(\s*and\s*)?\(\s*prefers-reduced-motion:\s*no-preference\s*\)(\s*and\s*)?/

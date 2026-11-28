@@ -7,7 +7,6 @@ import { ORG, TAGLINE } from '@/lib/site'
 import { SiteNav } from '@/components/site-nav'
 import { SiteFooter } from '@/components/site-footer'
 import { AnnouncementCard } from '@/components/announcement-card'
-import { MotionNotice } from '@/components/motion-notice'
 
 const sans = Geist({ variable: '--font-sans', subsets: ['latin'] })
 const mono = Geist_Mono({ variable: '--font-mono', subsets: ['latin'] })
@@ -32,7 +31,7 @@ const INTRO_SEEN_SCRIPT = `try{if(sessionStorage.getItem('ripple:intro'))documen
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const announcement = await currentAnnouncement()
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-motion="full" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: MOTION_CHOICE_SCRIPT + INTRO_SEEN_SCRIPT }} />
       </head>
@@ -42,7 +41,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <main id="main">{children}</main>
         <SiteFooter />
         {announcement && <AnnouncementCard post={announcement} />}
-        <MotionNotice />
       </body>
     </html>
   )

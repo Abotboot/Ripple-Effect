@@ -13,7 +13,6 @@ The earlier tap-water database is available on the [legacy branch](https://githu
 
 - Next.js 16 App Router, React 18, and TypeScript.
 - Prisma and PostgreSQL for blog posts and crew login.
-- Spark (`@sparkjsdev/spark`) and three.js for the Gaussian-splat opening scene.
 
 ## Run locally
 
@@ -44,12 +43,4 @@ npm run build && npm start
 
 ## Where things live
 
-- `src/components/splat` contains the opening scene.
 - `src/components/home` contains the home page sections.
-- `tools/splat` contains the Blender pipeline that turns a mesh into splats.
-- The scene looks for splat assets in `public/splats`.
-
-## Credits
-
-- `public/splats/jug.spz` is based on Poly Haven's CC0 [Plastic Bottle Gallon](https://polyhaven.com/a/plastic_bottle_gallon) model.
-- Spark is MIT licensed.
